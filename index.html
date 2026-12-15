@@ -369,10 +369,11 @@
       <input class="dt-search" id="dtSearchInput" placeholder="Search any person…" oninput="dtSearch()" onkeydown="if(event.key==='Enter')dtSearch()" autocomplete="off"/>
       <div class="dt-search-results hidden" id="dtSearchResults"></div>
     </div>
-    <button class="btn-vw" onclick="dtGoRoot()">△ Root</button>
+    <button class="btn-vw" onclick="dtGoRoot(true)">△ Root</button>
     <button class="btn-vw active" id="vbtnChain" onclick="setTreeView('chain')">⛓ Chain view</button>
     <button class="btn-vw" id="vbtnDiagram" onclick="setTreeView('diagram')">🗺 Diagram view</button>
     <button class="btn-vw" id="vbtnFull" onclick="setTreeView('full')">🌐 Full tree</button>
+    <button class="btn-vw" id="vbtnOutline" onclick="setTreeView('outline')">☰ Outline view</button>
     <button class="btn-vw vw-cta" id="vbtnConnect" onclick="setTreeView('connect')">↔ Connect</button>
     <span class="dt-hint">Click any card to focus · All ancestors above, all descendants below</span>
   </div>
@@ -467,6 +468,28 @@
     </div>
   </div>
 
+<style>
+  #outlineContainer{--ol-step:26px}
+  .ol-wrap{max-width:900px;margin:18px auto 60px;padding:0 20px}
+  .ol-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+  .ol-in{flex:1 1 220px;min-height:40px;box-sizing:border-box;padding:0 14px;border:1.5px solid #d9c47a;border-radius:20px;font-family:'Jost',sans-serif;font-size:.85rem;background:#fdf9f0}
+  .ol-sr{position:absolute;left:-9999px}
+  .ol-note{font-size:.74rem;color:var(--muted);margin:0 4px 8px}
+  .ol-list{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:6px 8px}
+  .ol-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:38px;padding-right:8px;border-bottom:1px solid #f4efe0}
+  .ol-row:last-child{border-bottom:0}
+  .ol-tog{width:28px;height:28px;flex-shrink:0;border-radius:50%;border:1px solid #b8922a;background:#f0e3b8;color:#4a3a0e;font-size:15px;line-height:1;cursor:pointer;padding:0}
+  .ol-dot{width:28px;flex-shrink:0;text-align:center;color:#b8a77a}
+  .ol-name{background:none;border:0;padding:4px 2px;font-family:'Jost',sans-serif;font-size:.9rem;font-weight:600;color:var(--text);cursor:pointer;text-align:left}
+  .ol-name:hover{color:#8a6a10;text-decoration:underline}
+  .ol-dead{color:#800000;font-weight:700}
+  .ol-sp{font-size:.8rem;color:var(--muted)}
+  .ol-yrs{font-size:.74rem;color:#9a8a55}
+  .ol-cnt{margin-left:auto;font-size:.72rem;color:#5f5446;background:var(--stone);border:1px solid var(--stone-line);border-radius:10px;padding:1px 9px}
+  .ol-empty{padding:20px;text-align:center;color:var(--muted);font-style:italic}
+  @media (max-width:560px){#outlineContainer{--ol-step:16px}.ol-cnt{margin-left:36px}}
+</style>
+<div id="outlineContainer" class="hidden"></div>
 <div id="connectContainer" class="hidden">
   <div style="max-width:900px;margin:28px auto 60px;padding:0 24px">
     <div style="margin-bottom:20px;border-bottom:1px solid var(--border);padding-bottom:12px">
@@ -4173,6 +4196,79 @@ window.openAddRelationSheet=openAddRelationSheet,window.toggleAddRelMenu=toggleA
     wireInputs();
   }
 
+})();
+
+/* ── Outline view: indented text list of the tree ── */
+(function(){
+  'use strict';
+  var olOpen={},olRoot=null,olQuery='';
+  function clean(n){var s=String(n||"").replace(/\s*\*\d+/g,"").trim();return /^(unmarried|unknown|undefined|x|-)?$/i.test(s)?"":s;}
+  function dead(m){var l=m.life_status;return l===true||l==="true"||l===1||m.status==="deceased";}
+  function yr(v){var x=String(v||"").match(/\d{4}/);return x?x[0]:"";}
+  function build(){
+    var by={};
+    MEMBERS.forEach(function(m){if(m.first_name==="Son"||m.first_name==="Daughter")return;var k=String(m.parent_id);(by[k]=by[k]||[]).push(m);});
+    Object.keys(by).forEach(function(k){by[k].sort(function(a,b){return(parseInt(a.birth_order)||999)-(parseInt(b.birth_order)||999)||(parseInt(a.id)||0)-(parseInt(b.id)||0);});});
+    var cnt={};
+    function count(m){if(cnt[m.id]!==undefined)return cnt[m.id];var n=0;(by[String(m.id)]||[]).forEach(function(c){n+=1+count(c);});return(cnt[m.id]=n);}
+    return{by:by,count:count};
+  }
+  function render(reset){
+    var el=document.getElementById("outlineContainer");if(!el)return;
+    var root=dtCurrentRoot();
+    if(!root){el.querySelector("#olList").innerHTML='<div class="ol-empty">Loading the tree…</div>';return;}
+    var t=build(),q=olQuery.trim().toLowerCase();
+    if(reset||olRoot!==root.id){olRoot=root.id;olOpen={};olOpen[root.id]=1;(t.by[String(root.id)]||[]).forEach(function(c){olOpen[c.id]=1;});}
+    function match(m){var s=[m.first_name,m.pet_name,m.spouse1_name,m.spouse2_name].join(" ").toLowerCase();return s.indexOf(q)>=0;}
+    var memo={};
+    function hit(m){if(memo[m.id]!==undefined)return memo[m.id];var r=match(m)||(t.by[String(m.id)]||[]).some(hit);return(memo[m.id]=r);}
+    var out=[],shown=0;
+    function walk(m,d){
+      if(q&&!hit(m))return;
+      var kids=t.by[String(m.id)]||[],isOpen=q?true:!!olOpen[m.id];
+      var sp=[clean(m.spouse1_name),clean(m.spouse2_name)].filter(Boolean).join(", ");
+      var b=yr(m.dob||m.date_of_birth),dd=dead(m),dy=yr(m.dod||m.date_of_death),years=(b||dy)?(b+(dd&&dy?" – "+dy:"")):"";
+      shown++;
+      out.push('<div class="ol-row" style="padding-left:calc(8px + '+d+' * var(--ol-step))">'
+        +(kids.length?'<button type="button" class="ol-tog" data-id="'+bwEsc(m.id)+'" aria-expanded="'+isOpen+'" aria-label="'+(isOpen?"Close ":"Open ")+bwEsc(m.first_name||"")+'">'+(isOpen?"−":"+")+'</button>':'<span class="ol-dot" aria-hidden="true">·</span>')
+        +'<button type="button" class="ol-name" data-open="'+bwEsc(m.id)+'">'+bwEsc(m.first_name||"(Unnamed)")+'</button>'
+        +(dd?'<span class="ol-dead" title="Deceased">†</span>':'')
+        +(sp?'<span class="ol-sp">~ '+bwEsc(sp)+'</span>':'')
+        +(years?'<span class="ol-yrs">'+years+'</span>':'')
+        +(kids.length?'<span class="ol-cnt">'+t.count(m)+' descendants</span>':'')
+        +'</div>');
+      if(isOpen)kids.forEach(function(c){walk(c,d+1);});
+    }
+    walk(root,0);
+    var list=el.querySelector("#olList");
+    list.innerHTML=out.length?out.join(""):'<div class="ol-empty">No one found.</div>';
+    el.querySelector("#olNote").textContent=q?(shown+" shown"):(t.count(root)+1)+" people in this tree";
+    el._olAll=function(){function mark(m){var k=t.by[String(m.id)]||[];if(k.length)olOpen[m.id]=1;k.forEach(mark);}olOpen={};mark(root);};
+  }
+  function ensure(){
+    var el=document.getElementById("outlineContainer");if(!el||el._olReady)return el;
+    el._olReady=true;
+    el.innerHTML='<div class="ol-wrap"><div class="ol-bar"><label for="olSearch" class="ol-sr">Find a family member</label><input id="olSearch" class="ol-in" type="text" placeholder="Find a person in this outline" autocomplete="off"/><button type="button" class="btn-vw" id="olExpand">Expand all</button><button type="button" class="btn-vw" id="olCollapse">Collapse</button></div><div class="ol-note" id="olNote"></div><div id="olList" class="ol-list"></div></div>';
+    el.addEventListener("click",function(e){
+      var t=e.target.closest("button");if(!t)return;
+      if(t.id==="olExpand"){el._olAll&&el._olAll();olQuery="";el.querySelector("#olSearch").value="";render();return;}
+      if(t.id==="olCollapse"){render(true);return;}
+      if(t.dataset.id){olOpen[t.dataset.id]=olOpen[t.dataset.id]?0:1;render();return;}
+      if(t.dataset.open){openModal(t.dataset.open);}
+    });
+    el.querySelector("#olSearch").addEventListener("input",function(e){olQuery=e.target.value;render();});
+    return el;
+  }
+  var _stv=window.setTreeView;
+  window.setTreeView=function(v){
+    _stv(v);
+    var c=document.getElementById("outlineContainer"),b=document.getElementById("vbtnOutline");
+    if(c)c.classList.toggle("hidden",v!=="outline");
+    if(b)b.classList.toggle("active",v==="outline");
+    if(v==="outline"){ensure();render();}
+  };
+  var _g=window.dtGoRoot;
+  window.dtGoRoot=function(reset){_g();if(currentTreeView==="outline")render(reset===true);};
 })();
 
 </script>
