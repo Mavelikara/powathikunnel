@@ -856,6 +856,19 @@
       <h2>Dis<span>cover</span></h2>
       <p>Stories, art and treasures of the Powathikunnel family &mdash; photographs, books, paintings, anecdotes and more. Tap a section to open it.</p>
     </div>
+    <div class="disc-item" id="discNotableWrap">
+      <div class="disc-head" onclick="toggleDiscSection('disc_notable')">
+        <div><div class="disc-title">Notable Family Members</div><div class="disc-sub">Relatives whose achievements we are proud to honour</div></div>
+        <span style="display:flex;align-items:center;gap:12px"><span class="disc-share" title="Share this section" onclick="event.stopPropagation();shareDiscSection('notable')">&#128279;</span><span class="disc-chev" id="disc_notable-chev">&#9662;</span></span>
+      </div>
+      <div class="disc-body" id="disc_notable" style="display:none"><div class="disc-body-inner">
+        <div id="nmCats" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px"></div>
+        <div id="nmStmt" style="border-radius:10px;padding:12px 14px;font-size:.82rem;line-height:1.5;margin-bottom:12px"></div>
+        <div id="nmAdmin" style="display:none"></div>
+        <div id="nmChips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px"></div>
+        <div id="nmList" style="display:flex;flex-wrap:wrap;gap:14px"></div>
+      </div></div>
+    </div>
     <div class="disc-item">
       <div class="disc-head" onclick="toggleDiscSection('disc_bw')">
         <div><div class="disc-title">Black and White Corner</div><div class="disc-sub">Photo gallery</div></div>
@@ -1282,19 +1295,6 @@
       <div class="disc-body" id="disc_relatedbranches" style="display:none"><div class="disc-body-inner">
         <p style="font-size:.84rem;color:var(--muted);line-height:1.7;margin-bottom:14px">Not every connected family joined the Powathikunnel story through marriage. Some share our roots further back &mdash; a common ancestor, a common house, a common village of origin. These are families we&rsquo;ve verified a shared origin with, even though no one married in or out.</p>
         <div id="relatedBranchesList"><div style="text-align:center;color:var(--muted);font-style:italic;padding:20px 8px;font-size:.82rem">Loading&hellip;</div></div>
-      </div></div>
-    </div>
-    <div class="disc-section" id="discNotableWrap">
-      <div class="disc-head" onclick="toggleDiscSection('disc_notable')">
-        <div><div class="disc-title">Notable Family Members</div><div class="disc-sub">Relatives whose achievements we are proud to honour</div></div>
-        <span style="display:flex;align-items:center;gap:12px"><span class="disc-chev" id="disc_notable-chev">&#9662;</span></span>
-      </div>
-      <div class="disc-body" id="disc_notable" style="display:none"><div class="disc-body-inner">
-        <div id="nmCats" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px"></div>
-        <div id="nmStmt" style="border-radius:10px;padding:12px 14px;font-size:.82rem;line-height:1.5;margin-bottom:12px"></div>
-        <div id="nmAdmin" style="display:none"></div>
-        <div id="nmChips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px"></div>
-        <div id="nmList" style="display:flex;flex-wrap:wrap;gap:14px"></div>
       </div></div>
     </div>
   </div>
@@ -3311,7 +3311,7 @@ function nmOfficers(){return MEMBERS.filter(function(m){return m.notable&&m.nota
 function nmPhoto(m){return(m.notable&&m.notable.photo)||(m.photos&&m.photos.length?m.photos[0]:m.photo)||"";}
 function nmSetCat(k){nmCat=k;nmFilter="all";nmClear();var b=document.getElementById("nmAdmin");if(b){b.removeAttribute("data-built");b.innerHTML="";}nmRender();}
 function nmRender(){var chips=document.getElementById("nmChips"),list=document.getElementById("nmList"),cats=document.getElementById("nmCats"),st=document.getElementById("nmStmt");if(!chips||!list)return;var C=NM_CATS[nmCat];
-if(cats)cats.innerHTML=Object.keys(NM_CATS).map(function(k){var x=NM_CATS[k],on=k===nmCat;return '<button type="button" onclick="nmSetCat(\''+k+'\')" style="min-height:44px;padding:0 16px;border-radius:22px;font-size:.84rem;font-weight:600;cursor:pointer;font-family:inherit;border:2px solid '+x.c+';background:'+(on?x.c:x.t)+';color:'+(on?"#fff":x.i)+'">'+x.l.replace("&","&amp;")+'</button>';}).join("")+'<span style="min-height:44px;box-sizing:border-box;padding:0 16px;border-radius:22px;border:1px dashed #c0b5a8;color:#6f6252;font-size:.84rem;display:inline-flex;align-items:center">Clergy - soon</span><span style="min-height:44px;box-sizing:border-box;padding:0 16px;border-radius:22px;border:1px dashed #c0b5a8;color:#6f6252;font-size:.84rem;display:inline-flex;align-items:center">Sport - soon</span>';
+if(cats)cats.innerHTML=Object.keys(NM_CATS).map(function(k){var x=NM_CATS[k],on=k===nmCat;return '<button type="button" onclick="nmSetCat(\''+k+'\')" style="min-height:44px;padding:0 16px;border-radius:22px;font-size:.84rem;font-weight:600;cursor:pointer;font-family:inherit;border:2px solid '+x.c+';background:'+(on?x.c:x.t)+';color:'+(on?"#fff":x.i)+'">'+x.l.replace("&","&amp;")+'</button>';}).join("")+'<span style="min-height:44px;box-sizing:border-box;padding:0 16px;border-radius:22px;border:1px dashed #c0b5a8;color:#6f6252;font-size:.84rem;display:inline-flex;align-items:center">Clergy - soon</span>';
 if(st){st.textContent=C.stmt;st.style.background=C.bg;st.style.border="1px solid "+C.bd;st.style.color=C.i;}
 chips.innerHTML=nmSvList().map(function(x){var on=x.k===nmFilter;return '<button type="button" onclick="nmSetFilter(\''+x.k+'\')" style="min-height:40px;padding:0 14px;border-radius:20px;font-size:.8rem;font-weight:600;cursor:pointer;font-family:inherit;background:'+(on?x.c:x.t)+';color:'+(on?"#fff":x.i)+';border:2px solid '+x.c+'">'+x.l+'</button>';}).join("");
 var ed=discIsEditor();var arr=nmOfficers().filter(function(m){return nmFilter==="all"||m.notable.service===nmFilter});
@@ -3474,7 +3474,7 @@ function toggleFamName(){const b=document.getElementById("famname-body"),c=docum
 window.__pkTab2Hash={about:"about",dir:"directory",tree:"tree",help:"howto",discover:"discover",stats:"stats",submit:"submit"};
 window.__pkRouting=!1;
 function applyHashRoute(){const h=(location.hash||"").replace(/^#/,"");if(!h)return!1;const parts=h.split("/"),tab=PK_HASH2TAB[parts[0]];if(!tab)return!1;window.__pkRouting=!0;try{window.switchTab(tab)}finally{window.__pkRouting=!1}if("discover"===tab&&parts[1]&&PK_DISCHASH[parts[1]]){const id=PK_DISCHASH[parts[1]],b=document.getElementById(id);b&&"none"===b.style.display&&toggleDiscSection(id);setTimeout(()=>{const el=document.getElementById(id);el&&el.scrollIntoView&&el.scrollIntoView({behavior:"smooth",block:"start"})},300)}return!0}
-async function shareDiscSection(key){const names={bw:"Black and White Corner",books:"Books",paintings:"Paintings",anecdotes:"Anecdotes",credits:"Credits",doyouknow:"Do You Know?",titbits:"Tit Bits",dna:"DNA",familyconnect:"Connect Your Family",relatedbranches:"Related Branches"},url=location.origin+location.pathname+"#discover/"+key,title="Powathikunnel Family \u2014 "+(names[key]||"Discover");if(navigator.share)try{return void await navigator.share({title:title,url:url})}catch(err){if("AbortError"===err.name)return}try{await navigator.clipboard.writeText(url),showToast("Link copied \u2014 ready to share \u2713","success")}catch(err){prompt("Copy this link:",url)}}
+async function shareDiscSection(key){const names={bw:"Black and White Corner",books:"Books",paintings:"Paintings",anecdotes:"Anecdotes",credits:"Credits",doyouknow:"Do You Know?",titbits:"Tit Bits",dna:"DNA",familyconnect:"Connect Your Family",relatedbranches:"Related Branches",notable:"Notable Family Members"},url=location.origin+location.pathname+"#discover/"+key,title="Powathikunnel Family \u2014 "+(names[key]||"Discover");if(navigator.share)try{return void await navigator.share({title:title,url:url})}catch(err){if("AbortError"===err.name)return}try{await navigator.clipboard.writeText(url),showToast("Link copied \u2014 ready to share \u2713","success")}catch(err){prompt("Copy this link:",url)}}
 window.addEventListener("hashchange",()=>{"function"==typeof applyHashRoute&&applyHashRoute()});
 
 /* ── Submissions inbox: Discover suggestion cards + approval ────────── */
