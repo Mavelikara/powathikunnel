@@ -484,6 +484,8 @@
   .ol-name:hover{color:#8a6a10;text-decoration:underline}
   .ol-dead{color:#800000;font-weight:700}
   .ol-sp{font-size:.8rem;color:var(--muted)}
+  .ol-sp .ol-spn{color:var(--text,#2a2318)}
+  .ol-sp i{font-style:normal;font-size:.74rem;color:#9a8a55}
   .ol-yrs{font-size:.74rem;color:#9a8a55}
   .ol-cnt{margin-left:auto;font-size:.72rem;color:#5f5446;background:var(--stone);border:1px solid var(--stone-line);border-radius:10px;padding:1px 9px}
   .ol-empty{padding:20px;text-align:center;color:var(--muted);font-style:italic}
@@ -605,7 +607,7 @@
       <h3><span class="sp-icon">🌿</span> The Six Mallappally Branches</h3>
       <p>From the Mallappally settlement, six main family branches spread across Kerala and beyond:</p>
       <div style="margin-top:12px;">
-        <img src="images/image.png" alt="The Six Mallappally Branches – Origins and Connections" style="width:100%;max-width:900px;display:block;margin:0 auto;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,0.12);">
+        <img src="images/mallappally-branches.webp" alt="The Six Mallappally Branches – Origins and Connections" style="width:100%;max-width:900px;display:block;margin:0 auto;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,0.12);">
         <p style="font-size:0.72rem;color:var(--muted);font-style:italic;margin-top:8px;text-align:center;">* Conceptual illustration only — not a verified genealogical record.</p>
       </div>
     </div>
@@ -4284,15 +4286,15 @@ window.openAddRelationSheet=openAddRelationSheet,window.toggleAddRelMenu=toggleA
     function walk(m,d){
       if(q&&!hit(m))return;
       var kids=t.by[String(m.id)]||[],isOpen=q?true:!!olOpen[m.id];
-      var sp=[clean(m.spouse1_name),clean(m.spouse2_name)].filter(Boolean).join(", ");
+      var sp=[1,2].map(function(n){var nm=clean(m["spouse"+n+"_name"]);if(!nm)return"";var my=yr(m["spouse"+n+"_marry"]),dy2=yr(m["spouse"+n+"_dod"]),br=[];if(my)br.push("m. "+my);if(dy2)br.push("d. "+dy2);return '<span class="ol-spn">'+bwEsc(nm)+'</span>'+(br.length?' <i>('+br.join(", ")+')</i>':'');}).filter(Boolean).join(", ");
       var b=yr(m.dob||m.date_of_birth),dd=dead(m),dy=yr(m.dod||m.date_of_death),years=(b||dy)?(b+(dd&&dy?" – "+dy:"")):"";
       shown++;
       out.push('<div class="ol-row" style="padding-left:calc(8px + '+d+' * var(--ol-step))">'
         +(kids.length?'<button type="button" class="ol-tog" data-id="'+bwEsc(m.id)+'" aria-expanded="'+isOpen+'" aria-label="'+(isOpen?"Close ":"Open ")+bwEsc(m.first_name||"")+'">'+(isOpen?"−":"+")+'</button>':'<span class="ol-dot" aria-hidden="true">·</span>')
         +'<button type="button" class="ol-name" data-open="'+bwEsc(m.id)+'">'+bwEsc(m.first_name||"(Unnamed)")+'</button>'
         +(dd?'<span class="ol-dead" title="Deceased">†</span>':'')
-        +(sp?'<span class="ol-sp">~ '+bwEsc(sp)+'</span>':'')
         +(years?'<span class="ol-yrs">'+years+'</span>':'')
+        +(sp?'<span class="ol-sp">~ '+sp+'</span>':'')
         +(kids.length?'<span class="ol-cnt">'+t.count(m)+' descendants</span>':'')
         +'</div>');
       if(isOpen)kids.forEach(function(c){walk(c,d+1);});
